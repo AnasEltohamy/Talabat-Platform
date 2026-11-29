@@ -1,0 +1,140 @@
+﻿:root {
+    --brand: #ff5a00;
+    --brand-dark: #d94a00;
+    --sidebar-bg: #1f2430;
+}
+
+body {
+    background: #f4f6f9;
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.sidebar {
+    width: 250px;
+    min-height: 100vh;
+    background: var(--sidebar-bg);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+}
+
+.brand {
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+    .brand i {
+        color: var(--brand);
+    }
+
+    .brand span {
+        font-weight: 400;
+        opacity: .7;
+        font-size: 1rem;
+    }
+
+.brand-lg {
+    color: var(--sidebar-bg);
+    font-size: 1.8rem;
+}
+
+    .brand-lg span {
+        color: #6c757d;
+    }
+
+.sidebar .nav-link {
+    color: rgba(255,255,255,.75);
+    border-radius: .5rem;
+}
+
+    .sidebar .nav-link:hover {
+        background: rgba(255,255,255,.08);
+        color: #fff;
+    }
+
+    .sidebar .nav-link.active {
+        background: var(--brand);
+        color: #fff;
+    }
+
+.content {
+    min-width: 0;
+}
+
+.btn-brand {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+}
+
+    .btn-brand:hover {
+        background: var(--brand-dark);
+        border-color: var(--brand-dark);
+        color: #fff;
+    }
+
+.auth-body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1f2430, #3a3f55);
+    padding: 1rem;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    border-radius: 1rem;
+}
+
+.stat-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: #fff;
+    border-radius: .9rem;
+    padding: 1.25rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+
+    .stat-card i {
+        font-size: 2rem;
+        color: var(--brand);
+        background: rgba(255,90,0,.1);
+        border-radius: .75rem;
+        padding: .6rem .8rem;
+    }
+
+.stat-number {
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.stat-label {
+    color: #6c757d;
+    font-size: .9rem;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 200px;
+    }
+}
+.product-thumb {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: .5rem;
+    background: #eee;
+}
+
+.preview-img {
+    max-width: 180px;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: .75rem;
+    border: 1px solid #ddd;
+}

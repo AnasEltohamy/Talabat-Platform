@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>E_Commerce_Web</RootNamespace>
+    <UserSecretsId>b4d5758d-5372-463a-9a8e-2b833e3dac37</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

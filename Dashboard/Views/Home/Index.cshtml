@@ -1,0 +1,48 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Overview";
+}
+
+<div class="mb-4">
+    <h2 class="mb-1">Welcome, @Model.DisplayName</h2>
+    <p class="text-muted mb-0">Here is a quick look at your store.</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <i class="bi bi-box-seam"></i>
+            <div>
+                <div class="stat-number">@Model.ProductsCount</div>
+                <div class="stat-label">Products</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <i class="bi bi-tags"></i>
+            <div>
+                <div class="stat-number">@Model.BrandsCount</div>
+                <div class="stat-label">Brands</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <i class="bi bi-grid"></i>
+            <div>
+                <div class="stat-number">@Model.TypesCount</div>
+                <div class="stat-label">Types</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <i class="bi bi-truck"></i>
+            <div>
+                <div class="stat-number">@Model.DeliveryMethodsCount</div>
+                <div class="stat-label">Delivery methods</div>
+            </div>
+        </div>
+    </div>
+</div>

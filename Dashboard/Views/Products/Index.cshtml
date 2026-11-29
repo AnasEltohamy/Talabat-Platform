@@ -1,0 +1,81 @@
+﻿@model ProductListViewModel
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Products <span class="badge bg-secondary fs-6">@Model.TotalCount</span></h2>
+    <a asp-action="Create" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i> Add product</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search by name..." />
+    </div>
+    <div class="col-md-3">
+        <select name="brandId" class="form-select" asp-items="Model.Brands">
+            <option value="">All brands</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select name="typeId" class="form-select" asp-items="Model.Types">
+            <option value="">All types</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-grid">
+        <button class="btn btn-dark" type="submit">Filter</button>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:80px">Image</th>
+                    <th>Name</th>
+                    <th>Brand</th>
+                    <th>Type</th>
+                    <th>Price</th>
+                    <th style="width:140px"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr>
+                        <td><img src="@p.PictureFullUrl" alt="@p.Name" class="product-thumb" /></td>
+                        <td>@p.Name</td>
+                        <td>@p.Brand</td>
+                        <td>@p.Type</td>
+                        <td>@p.Price.ToString("N2")</td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No products found</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="mt-3">
+        <ul class="pagination">
+            @for (var i = 1; i <= Model.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.PageIndex ? "active" : "")">
+                    <a class="page-link" asp-action="Index"
+                       asp-route-page="@i" asp-route-search="@Model.Search"
+                       asp-route-brandId="@Model.BrandId" asp-route-typeId="@Model.TypeId">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

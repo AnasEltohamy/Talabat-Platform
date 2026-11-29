@@ -1,0 +1,27 @@
+﻿@model ProductListItemViewModel
+@{
+    ViewData["Title"] = "Delete product";
+}
+
+<h2 class="mb-3 text-danger">Delete product</h2>
+
+<div class="card border-0 shadow-sm" style="max-width:560px">
+    <div class="card-body">
+        <div class="d-flex gap-3 mb-3">
+            <img src="@Model.PictureFullUrl" class="preview-img" alt="@Model.Name" />
+            <div>
+                <h5>@Model.Name</h5>
+                <div class="text-muted">@Model.Brand · @Model.Type</div>
+                <div class="fw-bold mt-1">@Model.Price.ToString("N2")</div>
+            </div>
+        </div>
+
+        <div class="alert alert-warning">
+            This will permanently delete the product and its image. This cannot be undone.
+        </div>
+
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Yes, delete</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div></div>

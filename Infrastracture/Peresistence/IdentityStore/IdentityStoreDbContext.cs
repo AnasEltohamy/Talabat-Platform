@@ -24,11 +24,6 @@ namespace Peresistence.IdentityStore
             builder.Entity<Address>().ToTable("Addresses");
             builder.Entity<IdentityRole>().ToTable("Role");
             builder.Entity<IdentityUserRole<string>>().ToTable("UserRole");
-
-            builder.Ignore<IdentityUserClaim<string>>();
-            builder.Ignore<IdentityUserToken<string>>();
-            builder.Ignore<IdentityUserLogin<string>>();
-            builder.Ignore<IdentityRoleClaim<string>>();
         }
     }
 }

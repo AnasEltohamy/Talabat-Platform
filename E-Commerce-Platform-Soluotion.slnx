@@ -8,6 +8,7 @@
     <Project Path="Infrastracture/Peresistence/Peresistence.csproj" Id="90830cbc-8259-4f1d-ae48-50528567c6f9" />
     <Project Path="Infrastracture/Presintation/Presintation.csproj" Id="f5457ba1-31b0-4636-9889-0cc46d612aa0" />
   </Folder>
+  <Project Path="Dashboard/Dashboard.csproj" Id="576b95f5-a417-4c45-a85f-a795cd8981f3" />
   <Project Path="E-Commerce Web/E-Commerce Web.csproj" />
   <Project Path="Shared/Shared.csproj" />
 </Solution>
