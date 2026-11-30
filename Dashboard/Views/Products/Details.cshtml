@@ -1,0 +1,25 @@
+﻿@model ProductViewModel
+@{
+    ViewData["Title"] = "Product details";
+    var imagesBase = Config["ImageStorage:ApiBaseUrl"];
+}
+
+<h2 class="mb-3">Product details</h2>
+
+<div class="card border-0 shadow-sm" style="max-width:640px">
+    <div class="card-body">
+        <div class="d-flex gap-3 mb-3">
+            <img src="@(imagesBase + Model.PictureUrl)" class="preview-img" alt="@Model.Name" />
+            <div>
+                <h4>@Model.Name</h4>
+                <div class="text-muted">@Model.BrandName · @Model.TypeName</div>
+                <div class="fw-bold fs-5 mt-1">@Model.Price.ToString("N2")</div>
+            </div>
+        </div>
+        <p>@Model.Description</p>
+
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-brand">Edit</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+        </div>
+    </div></div>

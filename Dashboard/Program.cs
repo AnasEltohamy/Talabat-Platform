@@ -36,7 +36,7 @@ builder.Services
     })
     .AddEntityFrameworkStores<IdentityStoreDbContext>();
 
-
+builder.Services.AddScoped<IUserClaimsPrincipalFactory<AppUser>, Dashboard.Services.SimpleClaimsPrincipalFactory>();
 builder.Services.ConfigureApplicationCookie(opt =>
 {
     opt.LoginPath = "/Account/Login";
@@ -52,7 +52,7 @@ builder.Services.AddControllersWithViews(opt =>
 {
     var policy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
-        .RequireRole(AppRoles.Admin)
+        .RequireRole(AppRoles.Admin, AppRoles.SuperAdmin)
         .Build();
     opt.Filters.Add(new AuthorizeFilter(policy));
 });

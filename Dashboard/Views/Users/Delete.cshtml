@@ -1,0 +1,22 @@
+﻿@model UserViewModel
+@{
+    ViewData["Title"] = "Delete user";
+}
+
+<h2 class="mb-3 text-danger">Delete user</h2>
+
+<div class="card border-0 shadow-sm" style="max-width:560px">
+    <div class="card-body">
+        <h5 class="mb-1">@Model.DisplayName</h5>
+        <div class="text-muted mb-2">@Model.Email</div>
+        <div class="mb-3"><partial name="_UserRoleBadge" model="Model.Role" /></div>
+
+        <div class="alert alert-warning">
+            This will permanently delete the account. This cannot be undone.
+        </div>
+
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Yes, delete</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div></div>

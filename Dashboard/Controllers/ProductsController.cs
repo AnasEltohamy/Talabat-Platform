@@ -1,216 +1,152 @@
-﻿using Dashboard.ServiceAbstraction;
-using Dashboard.Services;
+﻿using AutoMapper;
+using Dashboard.Helpers;
 using Dashboard.ViewModels;
+using DomainLayer.Contracts.ProductContracts;
 using DomainLayer.Models.ProductModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using Peresistence.Store;
+using Service.Specifications;
+using Shared;
 
 namespace Dashboard.Controllers
 {
     public class ProductsController : Controller
     {
-        private const long MaxBytesDefault = 2 * 1024 * 1024;
+        private const long MaxImageSize = 2 * 1024 * 1024; // 2 MB
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
-        private readonly StoreDbContext _db;
-        private readonly IImageService _images;
-        private readonly long _maxBytes;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
+        private readonly string _imagesFolder;   // physical folder (inside the API's wwwroot)
+        private readonly string _imagesPrefix;   // what we store in the DB: images/products
 
-        public ProductsController(StoreDbContext db, IImageService images, IConfiguration config)
+        public ProductsController(IUnitOfWork unitOfWork, IMapper mapper,
+                                  IConfiguration configuration, IWebHostEnvironment env)
         {
-            _db = db;
-            _images = images;
-            var mb = config.GetValue<int?>("ImageStorage:MaxSizeMB");
-            _maxBytes = mb.HasValue ? mb.Value * 1024L * 1024L : MaxBytesDefault;
+            _unitOfWork = unitOfWork;
+            _mapper = mapper;
+            _imagesFolder = Path.GetFullPath(Path.Combine(env.ContentRootPath,
+                                configuration["ImageStorage:ProductsFolder"]!));
+            _imagesPrefix = configuration["ImageStorage:RelativeUrlPrefix"]!.Trim('/');
         }
 
-        // GET /Products
+        // ---------------- Index ----------------
         public async Task<IActionResult> Index(string? search, int? brandId, int? typeId, int page = 1)
         {
-            const int pageSize = 10;
-            if (page < 1) page = 1;
-
-            var query = _db.Products.AsNoTracking()
-                .Include(p => p.ProductBrand)
-                .Include(p => p.ProductType)
-                .AsQueryable();
-
-            if (!string.IsNullOrWhiteSpace(search))
-                query = query.Where(p => p.Name.Contains(search));
-            if (brandId.HasValue)
-                query = query.Where(p => p.BrandId == brandId.Value);
-            if (typeId.HasValue)
-                query = query.Where(p => p.TypeId == typeId.Value);
-
-            var total = await query.CountAsync();
-
-            var items = await query
-                .OrderBy(p => p.Name)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-            var model = new ProductListViewModel
+            var query = new ProductQueryParameters
             {
-                Search = search,
+                search = search,
                 BrandId = brandId,
                 TypeId = typeId,
                 PageIndex = page,
-                PageSize = pageSize,
-                TotalCount = total,
-                Brands = await BrandsAsync(),
-                Types = await TypesAsync(),
-                Items = items.Select(p => new ProductListItemViewModel
-                {
-                    Id = p.Id,
-                    Name = p.Name,
-                    Price = p.Price,
-                    Brand = p.ProductBrand?.Name ?? "",
-                    Type = p.ProductType?.Name ?? "",
-                    PictureFullUrl = _images.ToFullUrl(p.PictureUrl)
-                }).ToList()
+                PageSize = 10
             };
 
+            var repo = _unitOfWork.GetRepository<Product, int>();
+            var products = await repo.GetAllAsync(new ProductWithIncludesSpecifications(query));
+            var total = await repo.CountAsync(new TotalProductsSpecifications(query));
+
+            await LoadListsAsync(brandId, typeId);
+            ViewBag.Search = search;
+            ViewBag.BrandId = brandId;
+            ViewBag.TypeId = typeId;
+            ViewBag.Page = query.PageIndex;
+            ViewBag.Total = total;
+            ViewBag.TotalPages = (int)Math.Ceiling(total / 10.0);
+
+            var model = _mapper.Map<IEnumerable<ProductViewModel>>(products);
             return View(model);
         }
 
-        // GET /Products/Create
+        // ---------------- Create ----------------
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            var model = new ProductFormViewModel();
-            await FillListsAsync(model);
-            return View(model);
+            await LoadListsAsync();
+            return View(new ProductViewModel());
         }
 
-        // POST /Products/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(ProductFormViewModel model)
+        public async Task<IActionResult> Create(ProductViewModel model)
         {
-            if (model.ImageFile is null)
-                ModelState.AddModelError(nameof(model.ImageFile), "Image is required");
+            if (model.Image is null)
+                ModelState.AddModelError(nameof(model.Image), "Image is required");
             else
-                ValidateImage(model.ImageFile);
+                ValidateImage(model.Image);
 
             if (!ModelState.IsValid)
             {
-                await FillListsAsync(model);
+                await LoadListsAsync(model.BrandId, model.TypeId);
                 return View(model);
             }
 
-            var path = await _images.SaveProductImageAsync(model.ImageFile!);
+            model.PictureUrl = SaveImage(model.Image!);
 
-            var product = new Product
-            {
-                Name = model.Name.Trim(),
-                Description = model.Description.Trim(),
-                Price = model.Price,
-                BrandId = model.BrandId,
-                TypeId = model.TypeId,
-                PictureUrl = path
-            };
-
-            _db.Products.Add(product);
-            await _db.SaveChangesAsync();
+            var product = _mapper.Map<ProductViewModel, Product>(model);
+            await _unitOfWork.GetRepository<Product, int>().AddAsync(product);
+            await _unitOfWork.SaveChangesAsync();
 
             TempData["Success"] = $"Product \"{product.Name}\" was created.";
             return RedirectToAction(nameof(Index));
         }
 
-        // GET /Products/Edit/5
+        // ---------------- Details / Edit / Delete (GET) ----------------
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
-        {
-            var product = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
-            if (product is null) return NotFound();
+        public Task<IActionResult> Details(int? id) => LoadProductView(id, nameof(Details));
 
-            var model = new ProductFormViewModel
-            {
-                Id = product.Id,
-                Name = product.Name,
-                Description = product.Description,
-                Price = product.Price,
-                BrandId = product.BrandId,
-                TypeId = product.TypeId,
-                CurrentPictureUrl = product.PictureUrl,
-                CurrentPictureFullUrl = _images.ToFullUrl(product.PictureUrl)
-            };
-            await FillListsAsync(model);
-            return View(model);
-        }
+        [HttpGet]
+        public Task<IActionResult> Edit(int? id) => LoadProductView(id, nameof(Edit));
 
-        // POST /Products/Edit/5
+        [HttpGet]
+        public Task<IActionResult> Delete(int? id) => LoadProductView(id, nameof(Delete));
+
+        // ---------------- Edit (POST) ----------------
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, ProductFormViewModel model)
+        public async Task<IActionResult> Edit(int id, ProductViewModel model)
         {
             if (id != model.Id) return BadRequest();
 
-            var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == id);
-            if (product is null) return NotFound();
+            if (model.Image is not null)
+                ValidateImage(model.Image);
 
-            if (model.ImageFile is not null)
-                ValidateImage(model.ImageFile);
+            var repo = _unitOfWork.GetRepository<Product, int>();
+            var product = await repo.GetByIdAsync(id);
+            if (product is null) return NotFound();
 
             if (!ModelState.IsValid)
             {
-                model.CurrentPictureUrl = product.PictureUrl;
-                model.CurrentPictureFullUrl = _images.ToFullUrl(product.PictureUrl);
-                await FillListsAsync(model);
+                model.PictureUrl = product.PictureUrl;
+                await LoadListsAsync(model.BrandId, model.TypeId);
                 return View(model);
             }
 
             var oldPicture = product.PictureUrl;
+            model.PictureUrl = oldPicture;
+            if (model.Image is not null)
+                model.PictureUrl = SaveImage(model.Image);
 
-            product.Name = model.Name.Trim();
-            product.Description = model.Description.Trim();
-            product.Price = model.Price;
-            product.BrandId = model.BrandId;
-            product.TypeId = model.TypeId;
+            _mapper.Map(model, product);
+            repo.UpdateAsync(product);
+            await _unitOfWork.SaveChangesAsync();
 
-            if (model.ImageFile is not null)
-                product.PictureUrl = await _images.SaveProductImageAsync(model.ImageFile);
-
-            await _db.SaveChangesAsync();
-
-            // Remove the old file only after the DB update succeeded
-            if (model.ImageFile is not null)
-                await _images.DeleteIfUnusedAsync(oldPicture);
+            // delete the old file only after the DB update succeeded
+            if (model.Image is not null)
+                DeleteImage(oldPicture);
 
             TempData["Success"] = $"Product \"{product.Name}\" was updated.";
             return RedirectToAction(nameof(Index));
         }
 
-        // GET /Products/Delete/5
-        [HttpGet]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var product = await _db.Products.AsNoTracking()
-                .Include(p => p.ProductBrand)
-                .Include(p => p.ProductType)
-                .FirstOrDefaultAsync(p => p.Id == id);
-            if (product is null) return NotFound();
-
-            return View(new ProductListItemViewModel
-            {
-                Id = product.Id,
-                Name = product.Name,
-                Price = product.Price,
-                Brand = product.ProductBrand?.Name ?? "",
-                Type = product.ProductType?.Name ?? "",
-                PictureFullUrl = _images.ToFullUrl(product.PictureUrl)
-            });
-        }
-
-        // POST /Products/Delete/5
+        // ---------------- Delete (POST) ----------------
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var product = await _db.Products.FirstOrDefaultAsync(p => p.Id == id);
+            var repo = _unitOfWork.GetRepository<Product, int>();
+            var product = await repo.GetByIdAsync(id);
             if (product is null) return NotFound();
 
             var picture = product.PictureUrl;
@@ -218,53 +154,69 @@ namespace Dashboard.Controllers
 
             try
             {
-                _db.Products.Remove(product);
-                await _db.SaveChangesAsync();
+                repo.DeleteAsync(product);
+                await _unitOfWork.SaveChangesAsync();
             }
             catch (DbUpdateException)
             {
-                TempData["Error"] = $"Cannot delete \"{name}\" because it is referenced by existing orders.";
+                TempData["Error"] = $"Cannot delete \"{name}\" because it is used in existing orders.";
                 return RedirectToAction(nameof(Index));
             }
 
-            await _images.DeleteIfUnusedAsync(picture);
+            DeleteImage(picture);
 
             TempData["Success"] = $"Product \"{name}\" was deleted.";
             return RedirectToAction(nameof(Index));
         }
 
-        // ---------- helpers ----------
+        // ---------------- helpers ----------------
+        private async Task<IActionResult> LoadProductView(int? id, string viewName)
+        {
+            if (id is null) return NotFound();
+
+            var product = await _unitOfWork.GetRepository<Product, int>()
+                                           .GetByIdAsync(new ProductWithIncludesSpecifications(id.Value));
+            if (product is null) return NotFound();
+
+            var model = _mapper.Map<Product, ProductViewModel>(product);
+
+            if (viewName == nameof(Edit))
+                await LoadListsAsync(model.BrandId, model.TypeId);
+
+            return View(viewName, model);
+        }
+
+        private async Task LoadListsAsync(int? brandId = null, int? typeId = null)
+        {
+            var brands = await _unitOfWork.GetRepository<ProductBrand, int>().GetAllAsync();
+            var types = await _unitOfWork.GetRepository<ProductType, int>().GetAllAsync();
+
+            ViewBag.Brands = new SelectList(brands.OrderBy(b => b.Name), "Id", "Name", brandId);
+            ViewBag.Types = new SelectList(types.OrderBy(t => t.Name), "Id", "Name", typeId);
+        }
 
         private void ValidateImage(IFormFile file)
         {
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
 
             if (!AllowedExtensions.Contains(ext))
-                ModelState.AddModelError(nameof(ProductFormViewModel.ImageFile), "Only .jpg, .png and .webp images are allowed");
+                ModelState.AddModelError(nameof(ProductViewModel.Image), "Only .jpg, .png and .webp images are allowed");
             else if (file.Length == 0)
-                ModelState.AddModelError(nameof(ProductFormViewModel.ImageFile), "The file is empty");
-            else if (file.Length > _maxBytes)
-                ModelState.AddModelError(nameof(ProductFormViewModel.ImageFile), $"Image must be {_maxBytes / (1024 * 1024)} MB or smaller");
+                ModelState.AddModelError(nameof(ProductViewModel.Image), "The file is empty");
+            else if (file.Length > MaxImageSize)
+                ModelState.AddModelError(nameof(ProductViewModel.Image), "Image must be 2 MB or smaller");
         }
 
-        private async Task FillListsAsync(ProductFormViewModel model)
+        private string SaveImage(IFormFile file)
         {
-            model.Brands = await BrandsAsync();
-            model.Types = await TypesAsync();
+            var fileName = DocumentSettings.UploadFile(file, _imagesFolder);
+            return $"{_imagesPrefix}/{fileName}";
         }
 
-        private async Task<List<SelectListItem>> BrandsAsync() 
+        private void DeleteImage(string? pictureUrl)
         {
-           return await _db.ProductBrands.AsNoTracking()
-                .OrderBy(b => b.Name)
-                .Select(b => new SelectListItem(b.Name, b.Id.ToString()))
-                .ToListAsync();
-
+            if (string.IsNullOrWhiteSpace(pictureUrl)) return;
+            DocumentSettings.DeleteFile(Path.GetFileName(pictureUrl), _imagesFolder);
         }
-            
-
-        private async Task<List<SelectListItem>> TypesAsync() =>
-            await _db.ProductTypes.AsNoTracking().OrderBy(t => t.Name)
-                .Select(t => new SelectListItem(t.Name, t.Id.ToString())).ToListAsync();
     }
 }

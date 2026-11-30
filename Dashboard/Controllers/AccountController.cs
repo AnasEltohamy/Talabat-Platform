@@ -22,7 +22,8 @@ namespace Dashboard.Controllers
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
-            if (User.Identity?.IsAuthenticated == true && User.IsInRole(AppRoles.Admin))
+            if (User.Identity?.IsAuthenticated == true &&
+                (User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.SuperAdmin)))
                 return RedirectToAction("Index", "Home");
 
             ViewData["ReturnUrl"] = returnUrl;
@@ -41,9 +42,9 @@ namespace Dashboard.Controllers
 
             var user = await _userManager.FindByEmailAsync(model.Email);
 
-            // Same message for wrong email / wrong password / not an Admin,
+            // Same message for wrong email / wrong password / no dashboard role,
             // so nobody can find out which accounts exist or what roles they have.
-            if (user is null || !await _userManager.IsInRoleAsync(user, AppRoles.Admin))
+            if (user is null || !await CanUseDashboardAsync(user))
             {
                 ModelState.AddModelError(string.Empty, "Invalid email or password");
                 return View(model);
@@ -78,5 +79,11 @@ namespace Dashboard.Controllers
 
         [AllowAnonymous]
         public IActionResult AccessDenied() => View();
+
+        private async Task<bool> CanUseDashboardAsync(AppUser user)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            return roles.Contains(AppRoles.Admin) || roles.Contains(AppRoles.SuperAdmin);
+        }
     }
 }

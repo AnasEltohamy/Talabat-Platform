@@ -1,0 +1,11 @@
+﻿@model string
+@{
+    var css = Model switch
+    {
+        "SuperAdmin" => "bg-danger",
+        "Admin" => "bg-primary",
+        _ => "bg-secondary"
+    };
+    var text = string.IsNullOrEmpty(Model) ? "Customer" : Model;
+}
+<span class="badge @css">@text</span>

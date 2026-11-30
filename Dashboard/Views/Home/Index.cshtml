@@ -8,41 +8,84 @@
     <p class="text-muted mb-0">Here is a quick look at your store.</p>
 </div>
 
-<div class="row g-3">
-    <div class="col-12 col-sm-6 col-xl-3">
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-4">
         <div class="stat-card">
             <i class="bi bi-box-seam"></i>
-            <div>
-                <div class="stat-number">@Model.ProductsCount</div>
-                <div class="stat-label">Products</div>
-            </div>
+            <div><div class="stat-number">@Model.ProductsCount</div><div class="stat-label">Products</div></div>
         </div>
     </div>
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-4">
         <div class="stat-card">
             <i class="bi bi-tags"></i>
-            <div>
-                <div class="stat-number">@Model.BrandsCount</div>
-                <div class="stat-label">Brands</div>
-            </div>
+            <div><div class="stat-number">@Model.BrandsCount</div><div class="stat-label">Brands</div></div>
         </div>
     </div>
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-4">
         <div class="stat-card">
             <i class="bi bi-grid"></i>
-            <div>
-                <div class="stat-number">@Model.TypesCount</div>
-                <div class="stat-label">Types</div>
-            </div>
+            <div><div class="stat-number">@Model.TypesCount</div><div class="stat-label">Types</div></div>
         </div>
     </div>
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-4">
         <div class="stat-card">
             <i class="bi bi-truck"></i>
-            <div>
-                <div class="stat-number">@Model.DeliveryMethodsCount</div>
-                <div class="stat-label">Delivery methods</div>
-            </div>
+            <div><div class="stat-number">@Model.DeliveryMethodsCount</div><div class="stat-label">Delivery methods</div></div>
         </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card">
+            <i class="bi bi-receipt"></i>
+            <div><div class="stat-number">@Model.OrdersCount</div><div class="stat-label">Orders</div></div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card">
+            <i class="bi bi-cash-coin"></i>
+            <div><div class="stat-number">@Model.Revenue.ToString("N2")</div><div class="stat-label">Revenue (paid orders)</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-controller="Orders" asp-action="Index" asp-route-status="Pending" class="badge bg-warning text-dark fs-6 text-decoration-none">Pending: @Model.PendingCount</a>
+    <a asp-controller="Orders" asp-action="Index" asp-route-status="PaymentReceived" class="badge bg-success fs-6 text-decoration-none">Paid: @Model.PaidCount</a>
+    <a asp-controller="Orders" asp-action="Index" asp-route-status="PaymentFailed" class="badge bg-danger fs-6 text-decoration-none">Failed: @Model.FailedCount</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-bold">Recent orders</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Order</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr>
+                        <td>#@o.ShortId</td>
+                        <td>@o.OrderDate.LocalDateTime.ToString("dd MMM yyyy HH:mm")</td>
+                        <td>@o.UserEmail</td>
+                        <td>@o.Total.ToString("N2")</td>
+                        <td><partial name="_OrderStatusBadge" model="o.Status" /></td>
+                        <td class="text-end">
+                            <a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.RecentOrders.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No orders yet</td></tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>

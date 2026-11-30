@@ -1,0 +1,74 @@
+﻿@model ProductViewModel
+@{
+    var imagesBase = Config["ImageStorage:ApiBaseUrl"];
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="PictureUrl" />
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Price" class="form-label"></label>
+        <input asp-for="Price" type="number" step="0.01" min="0.01" class="form-control" />
+        <span asp-validation-for="Price" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="BrandId" class="form-label"></label>
+        <select asp-for="BrandId" asp-items="(SelectList)ViewBag.Brands" class="form-select">
+            <option value="0">-- Select brand --</option>
+        </select>
+        <span asp-validation-for="BrandId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="TypeId" class="form-label"></label>
+        <select asp-for="TypeId" asp-items="(SelectList)ViewBag.Types" class="form-select">
+            <option value="0">-- Select type --</option>
+        </select>
+        <span asp-validation-for="TypeId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" rows="4" class="form-control"></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Image" class="form-label"></label>
+        <input asp-for="Image" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" id="imageInput" />
+        <span asp-validation-for="Image" class="text-danger small"></span>
+        <div class="form-text">JPG, PNG or WEBP, up to 2 MB.</div>
+
+        <div class="mt-2">
+            <img id="imagePreview"
+                 src="@(string.IsNullOrEmpty(Model.PictureUrl) ? "" : imagesBase + Model.PictureUrl)"
+                 class="preview-img @(string.IsNullOrEmpty(Model.PictureUrl) ? "d-none" : "")"
+                 alt="Preview" />
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 d-flex gap-2">
+    <button type="submit" class="btn btn-brand">Save</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+</div>
+
+<script>
+    document.getElementById('imageInput').addEventListener('change', function () {
+        var file = this.files[0];
+        if (!file) return;
+        var img = document.getElementById('imagePreview');
+        img.src = URL.createObjectURL(file);
+        img.classList.remove('d-none');
+    });
+</script>

@@ -1,4 +1,4 @@
-﻿@model ProductFormViewModel
+﻿@model ProductViewModel
 @{
     ViewData["Title"] = "Add product";
 }
@@ -8,12 +8,11 @@
 <div class="card border-0 shadow-sm">
     <div class="card-body">
         <form asp-action="Create" method="post" enctype="multipart/form-data">
-            <partial name="_ProductForm" model="Model" />
+            <partial name="~/Views/Products/PartialViews/_CreateEditView.cshtml" model="Model" />
         </form>
     </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <partial name="_ImagePreviewScript" />
 }
