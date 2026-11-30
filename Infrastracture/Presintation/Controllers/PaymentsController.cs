@@ -20,5 +20,14 @@ namespace Presintation.Controllers
         {
             return Ok(await _serviceManager.PaymentService.CreateOrUpdatePaymentIntentAsync(basketId));
         }
+
+        [AllowAnonymous]
+        [HttpPost("webhook")]
+        public async Task<IActionResult> Webhook()
+        {
+            var json = await new StreamReader(Request.Body).ReadToEndAsync();
+            await _serviceManager.PaymentService.HandleWebhookAsync(json, Request.Headers["Stripe-Signature"]!);
+            return Ok();
+        }
     }
 }

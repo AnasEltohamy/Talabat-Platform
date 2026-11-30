@@ -29,6 +29,18 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a asp-controller="Brands" asp-action="Index"
+                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Brands" ? "active" : "")">
+                        <i class="bi bi-tags me-2"></i> Brands
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a asp-controller="Types" asp-action="Index"
+                       class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Types" ? "active" : "")">
+                        <i class="bi bi-grid me-2"></i> Types
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a asp-controller="Orders" asp-action="Index"
                        class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Orders" ? "active" : "")">
                         <i class="bi bi-receipt me-2"></i> Orders

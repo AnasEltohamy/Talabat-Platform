@@ -488,3 +488,4 @@ Tools/
 # node_modules/ is already ignored above in the Node.js section
 dist/
 .angular/
+E-Commerce Web/wwwroot/images/products/*-*-*-*-*.*

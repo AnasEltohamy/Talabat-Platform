@@ -81,7 +81,25 @@ namespace Service.Orders
 
             var total = listOfOrderItems.Sum(O => O.Price * O.Quantity);
 
-            //5- Create Order
+
+            if (!string.IsNullOrEmpty(userBasket.PaymentIntentId))
+            {
+                var orderRepo = _unitOfWork.GetRepository<Order, Guid>();
+                var itemRepo = _unitOfWork.GetRepository<OrderItem, int>();
+
+                var oldOrders = await orderRepo.GetAllAsync(
+                    new OrderByPaymentIntentSpecifications(userBasket.PaymentIntentId));
+
+                foreach (var oldOrder in oldOrders.Where(o => o.OrderStatus != OrderStatus.PaymentReceived).ToList())
+                {
+                    // OrderItems has no cascade delete in the DB, so delete the items first
+                    foreach (var item in oldOrder.Items.ToList())
+                        itemRepo.DeleteAsync(item);
+
+                    orderRepo.DeleteAsync(oldOrder);
+                }
+            }
+            //6- Create Order
             var order = new Order(email, address, deliveryMethod, listOfOrderItems, total);
             order.PaymentIntentId = userBasket.PaymentIntentId;
             await _unitOfWork.GetRepository<Order ,Guid>().AddAsync(order);

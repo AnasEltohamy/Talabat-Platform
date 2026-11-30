@@ -1,0 +1,40 @@
+﻿@model IEnumerable<LookupViewModel>
+@{
+    ViewData["Title"] = "Brands";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Brands <span class="badge bg-secondary fs-6">@Model.Count()</span></h2>
+    <a asp-action="Create" class="btn btn-brand"><i class="bi bi-plus-lg me-1"></i> Add brand</a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:80px">#</th>
+                    <th>Name</th>
+                    <th style="width:120px"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>@item.Name</td>
+                        <td class="text-end">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-4">No brands found</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

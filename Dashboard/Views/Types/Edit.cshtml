@@ -1,0 +1,18 @@
+﻿@model LookupViewModel
+@{
+    ViewData["Title"] = "Edit type";
+}
+
+<h2 class="mb-3">Edit type</h2>
+
+<div class="card border-0 shadow-sm" style="max-width:520px">
+    <div class="card-body">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <partial name="_LookupForm" model="Model" />
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

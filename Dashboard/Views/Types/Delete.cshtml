@@ -1,0 +1,20 @@
+﻿@model LookupViewModel
+@{
+    ViewData["Title"] = "Delete type";
+}
+
+<h2 class="mb-3 text-danger">Delete type</h2>
+
+<div class="card border-0 shadow-sm" style="max-width:520px">
+    <div class="card-body">
+        <h5 class="mb-3">@Model.Name</h5>
+
+        <div class="alert alert-warning">
+            This will permanently delete the type. A type that still has products cannot be deleted.
+        </div>
+
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Yes, delete</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div></div>

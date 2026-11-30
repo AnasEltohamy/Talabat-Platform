@@ -10,5 +10,7 @@ namespace ServiceAbstraction
     public interface IPaymentService
     {
         Task<CustomerBasketDTO> CreateOrUpdatePaymentIntentAsync(string basketId);
+        Task HandleWebhookAsync(string json, string signature);
+
     }
 }

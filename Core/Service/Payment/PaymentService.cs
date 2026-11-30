@@ -82,6 +82,33 @@ namespace Service.Payment
             await _basketReposatory.CreateOrUpdateBasketAsync(basket);
             return _mapper.Map<CustomerBasket, CustomerBasketDTO>(basket);
         }
+
+        public async Task HandleWebhookAsync(string json, string signature)
+        {
+            var stripeEvent = Stripe.EventUtility.ConstructEvent(
+                json,
+                signature,
+                _configuration["StripeSettings:WebhookSecret"],
+                throwOnApiVersionMismatch: false);
+
+            DomainLayer.Models.OrderModuls.OrderStatus newStatus;
+            if (stripeEvent.Type == "payment_intent.succeeded")
+                newStatus = DomainLayer.Models.OrderModuls.OrderStatus.PaymentReceived;
+            else if (stripeEvent.Type == "payment_intent.payment_failed")
+                newStatus = DomainLayer.Models.OrderModuls.OrderStatus.PaymentFailed;
+            else
+                return;
+
+            var intent = (Stripe.PaymentIntent)stripeEvent.Data.Object;
+
+            var repo = _unitOfWork.GetRepository<DomainLayer.Models.OrderModel.Order, Guid>();
+            var order = await repo.GetByIdAsync(new Service.Specifications.OrderByPaymentIntentSpecifications(intent.Id));
+            if (order is null) return;
+
+            order.OrderStatus = newStatus;
+            repo.UpdateAsync(order);
+            await _unitOfWork.SaveChangesAsync();
+        }
     }
 }
 
