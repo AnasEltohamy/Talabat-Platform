@@ -1,6 +1,6 @@
 # Talabat Platform
 
-An e-commerce platform whose core is a **RESTful backend built with ASP.NET Core 8 Web API** using Onion Architecture. It provides JWT authentication with ASP.NET Core Identity, a paginated, filterable and sortable product catalog, a Redis-backed basket with response caching, an order workflow with delivery methods, and Stripe payments with webhook-driven order status. The API is consumed by a responsive **Angular 11 storefront** (the `client/` folder).
+An e-commerce platform whose core is a **RESTful backend built with ASP.NET Core 8 Web API** using Onion Architecture. It provides JWT authentication with ASP.NET Core Identity, a paginated, filterable and sortable product catalog, a Redis-backed basket with response caching, an order workflow with delivery methods, and Stripe payments with webhook-driven order status. The API is consumed by a responsive **Angular 11 storefront** (the `client/` folder), and an **MVC Admin Dashboard** (the `Dashboard/` folder) lets Admin and SuperAdmin users manage products, brands, types, orders, and users.
 
 ![Talabat Platform](docs/images/poster.png)
 
@@ -22,6 +22,7 @@ An e-commerce platform whose core is a **RESTful backend built with ASP.NET Core
 - [Data Model](#data-model)
 - [API Reference](#api-reference)
 - [Payment Flow](#payment-flow)
+- [Admin Dashboard](#admin-dashboard)
 - [Error Handling](#error-handling)
 - [Run it locally](#run-it-locally)
 - [Try the full flow](#try-the-full-flow)
@@ -43,6 +44,10 @@ An e-commerce platform whose core is a **RESTful backend built with ASP.NET Core
 |---|---|
 | ![Checkout](docs/images/checkout.png) | ![Order details](docs/images/order-details.png) |
 
+| Dashboard home | Dashboard products |
+|---|---|
+| ![Dashboard home](docs/images/dashboard-home.png) | ![Dashboard products](docs/images/dashboard-products.png) |
+
 | Swagger UI |
 |---|
 | ![Swagger](docs/images/swagger.png) |
@@ -52,7 +57,7 @@ An e-commerce platform whose core is a **RESTful backend built with ASP.NET Core
 **Authentication and users**
 - Register and login with ASP.NET Core Identity; JWT bearer tokens (HMAC SHA-256, 1-hour lifetime) carrying user id, name, email, and role claims.
 - Email availability check, current-user endpoint, and per-user address management.
-- `Admin` and `SuperAdmin` roles are seeded, ready for role-based authorization of future admin features.
+- `Admin` and `SuperAdmin` roles are seeded and enforced by the Admin Dashboard (the `Users` page is SuperAdmin only).
 
 **Product catalog**
 - Filtering by type and brand, case-insensitive name search, sorting (name, price ascending, price descending), and pagination with a total count that respects the filters.
@@ -63,7 +68,7 @@ An e-commerce platform whose core is a **RESTful backend built with ASP.NET Core
 - Redis response caching through a custom `[Cache(seconds)]` action filter, applied to the product list and product details (60 seconds). The cache key is the request path plus the sorted query parameters, and the authorization check runs before the cache is read.
 
 **Shopping basket**
-- Basket stored in **Redis** as JSON with a 30-day expiry; works for guests (no login required).
+- Basket stored in **Redis** as JSON with a 30-day expiry. Each basket belongs to the logged-in user (id `basket-<email>`), so the basket endpoints require a bearer token; in the storefront a guest who presses **Add to basket** is sent to the login page and the product is added after login.
 - Create or update, get (an unknown id returns an empty basket), and delete.
 
 **Orders**
@@ -82,6 +87,10 @@ An e-commerce platform whose core is a **RESTful backend built with ASP.NET Core
 - A four-step checkout: address, delivery method, review, and Stripe card payment, followed by a confirmation page.
 - Order history and order details with a payment status badge.
 - Custom not-found and server-error pages. Built with Bootstrap 4 (Bootswatch United), ngx-bootstrap, and xng-breadcrumb.
+
+**Admin Dashboard (`Dashboard/`)**
+- A separate ASP.NET Core MVC application with cookie authentication, for users in the `Admin` or `SuperAdmin` role.
+- Overview with counts and the revenue of paid orders, products (search, filters, paging, image upload), brands, types, orders (filter by status or email, details), and users and roles (SuperAdmin only). See [Admin Dashboard](#admin-dashboard).
 
 **Engineering practices**
 - Onion Architecture with a strict dependency direction (the core never depends on infrastructure).
@@ -104,10 +113,11 @@ flowchart LR
     SA --> Dom
     SA --> Shared["Shared<br/>(DTOs, error models)"]
     Client["Angular client<br/>(client/)"] -->|HTTPS + JWT| Web
+    Dash["Dashboard<br/>(MVC admin panel, cookie auth)"] --> Pers
     Stripe["Stripe"] -->|webhook| Web
 ```
 
-Request flow: `Controller -> IServiceManager -> Service -> IUnitOfWork / IBasketReposatory / ICacheRepository -> Repository -> SQL Server / Redis`, then AutoMapper maps entities to DTOs on the way back. Contracts (`IGinaricRepository`, `IUnitOfWork`, `ISpecification`, `IBasketReposatory`, `ICacheRepository`) live in `DomainLayer`, and their implementations live in `Peresistence`.
+Request flow: `Controller -> IServiceManager -> Service -> IUnitOfWork / IBasketReposatory / ICacheRepository -> Repository -> SQL Server / Redis`, then AutoMapper maps entities to DTOs on the way back. Contracts (`IGinaricRepository`, `IUnitOfWork`, `ISpecification`, `IBasketReposatory`, `ICacheRepository`) live in `DomainLayer`, and their implementations live in `Peresistence`. The Dashboard references `Peresistence` and works on the same two databases through the same Unit of Work and specifications.
 
 ## Tech Stack
 
@@ -122,6 +132,7 @@ Request flow: `Controller -> IServiceManager -> Service -> IUnitOfWork / IBasket
 | Mapping | AutoMapper |
 | API docs | Swagger (Swashbuckle) |
 | Client | Angular 11, Bootstrap 4 (Bootswatch United), ngx-bootstrap, ngx-toastr, xng-breadcrumb |
+| Admin panel | ASP.NET Core MVC (Razor views), ASP.NET Core Identity with cookie authentication |
 | Patterns | Onion Architecture, Repository, Unit of Work, Specification, Service Manager |
 
 ## Project Structure
@@ -137,6 +148,7 @@ E-Commerce-Platform-Soluotion.slnx
 │   └── Presintation         # API controllers, cache filter
 ├── Shared                   # DTOs, error models, query parameters
 ├── E-Commerce Web           # Startup project: Program, middleware, config, static images
+├── Dashboard                # MVC admin panel (cookie authentication, Admin and SuperAdmin)
 ├── client                   # Angular storefront
 └── docs/images              # README images
 ```
@@ -195,8 +207,8 @@ erDiagram
     }
 ```
 
-- The **store database** (`talabat_DB`) holds products, brands, types, delivery methods, orders, and order items. The shipping address of an order and the product snapshot of an order item are stored as EF Core owned types.
-- The **identity database** (`talabat_DB.Identity`) holds users, roles, and addresses.
+- The **store database** (`Talabate_Store`) holds products, brands, types, delivery methods, orders, and order items. The shipping address of an order and the product snapshot of an order item are stored as EF Core owned types.
+- The **identity database** (`Talabate_Identity`) holds users, roles, and addresses, and is shared with the Admin Dashboard.
 - **Redis** holds baskets (including the payment intent data) and the cached product responses.
 
 ## API Reference
@@ -239,7 +251,7 @@ Response:
 {
   "pageIndex": 1,
   "pageSize": 5,
-  "totalCount": 18,
+  "totalCount": 54,
   "data": [
     { "id": 1, "name": "...", "description": "...", "pictureUrl": "https://localhost:5001/images/products/...", "price": 0, "brand": "...", "type": "..." }
   ]
@@ -252,9 +264,11 @@ Response:
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/api/baskets` | Public | Create or update a basket |
-| GET | `/api/baskets?id=` | Public | Get a basket (an unknown id returns an empty basket) |
-| DELETE | `/api/baskets?id=` | Public | Delete a basket |
+| POST | `/api/baskets` | Bearer | Create or update a basket |
+| GET | `/api/baskets?id=` | Bearer | Get a basket (an unknown id returns an empty basket) |
+| DELETE | `/api/baskets?id=` | Bearer | Delete a basket |
+
+The storefront uses the id `basket-<email in lower case>` for the logged-in user.
 
 ### Orders
 
@@ -304,7 +318,7 @@ An order is returned with this shape:
 **Create or update basket**
 ```json
 {
-  "id": "basket1",
+  "id": "basket-user@example.com",
   "items": [
     { "id": 1, "productName": "Italian Chicken Marinade", "pictureUrl": "", "price": 200, "quantity": 2 }
   ],
@@ -315,7 +329,7 @@ An order is returned with this shape:
 **Create order**
 ```json
 {
-  "basketId": "basket1",
+  "basketId": "basket-user@example.com",
   "deliveryMethodId": 1,
   "shipToAddress": {
     "firstName": "Sample", "lastName": "User",
@@ -350,6 +364,20 @@ sequenceDiagram
 5. Stripe notifies the API through a webhook (`POST /api/payments/webhook`). The API verifies the signature, finds the order by its `PaymentIntentId`, and moves its status from `Pending` to `PaymentReceived` or `PaymentFailed`.
 
 Use Stripe **test mode** keys and test cards. The secret key and webhook secret stay on the server; only the publishable key is used in the client.
+
+## Admin Dashboard
+
+The `Dashboard` project is an ASP.NET Core MVC application (default URL `https://localhost:5002`) that works on the same SQL Server databases as the API through `Peresistence`. It uses ASP.NET Core Identity with cookie authentication (8 hours, sliding), and a global filter that allows only the `Admin` and `SuperAdmin` roles.
+
+| Page | What it does |
+|---|---|
+| Home | Counts of products, brands, types, delivery methods, and orders per status; revenue of paid orders; recent orders |
+| Products | Search, filter by brand and type, paging; create, edit, and delete with image upload (jpg, png, or webp, up to 2 MB, stored with a unique file name) |
+| Brands and Types | Create, edit, and delete with unique names; deleting is blocked while products use the brand or type |
+| Orders | List filtered by status or email with paging, and order details (read only) |
+| Users | SuperAdmin only: create users, change roles, and delete users; nobody can change their own role or delete their own account |
+
+Notes: the Dashboard writes product images to the API's `wwwroot/images/products` folder, so run it next to the API on the same machine. Changes appear in the shop immediately for new data, and after at most 60 seconds for cached product responses.
 
 ## Error Handling
 
@@ -396,7 +424,7 @@ Nothing secret is stored in this repository, so a fresh clone needs these values
 
 | # | Where | What to set | Required for |
 |---|---|---|---|
-| 1 | `E-Commerce Web/appsettings.json` -> `ConnectionStrings:StoreConnection` and `IdentityStoreConnection` | Your SQL Server instance. The default is `server=.` with Windows authentication. For SQL authentication use `server=YOUR_SERVER;Database=talabat_DB;User Id=...;Password=...;TrustServerCertificate=true` | Everything |
+| 1 | `E-Commerce Web/appsettings.json` -> `ConnectionStrings:StoreConnection` and `IdentityStoreConnection` | Your SQL Server instance. The default is `server=.` with Windows authentication. For SQL authentication use `server=YOUR_SERVER;Database=Talabate_Store;User Id=...;Password=...;TrustServerCertificate=true` (the identity database is `Talabate_Identity`). Use the same connection strings in `Dashboard/appsettings.json` | Everything |
 | 2 | `ConnectionStrings:RedisConnection` | Redis host, default `localhost` | Basket, product cache |
 | 3 | `JWTOptions:SecretKey` (User Secrets) | A long random string, at least 32 characters | Login |
 | 4 | `StripeSettings:SecretKey` (User Secrets) | Your `sk_test_...` key | Payment |
@@ -404,6 +432,7 @@ Nothing secret is stored in this repository, so a fresh clone needs these values
 | 6 | `client/src/app/checkout/checkout-payment/checkout-payment.component.ts` | Your `pk_test_...` publishable key in `Stripe('pk_test_...')`. It must belong to the same Stripe account as the secret key | Payment |
 | 7 | `URLs:baseUrl` and `JWTOptions:issuer` / `audience` | Only if you change the API URL or port (default `https://localhost:5001/`) | Product images, JWT |
 | 8 | `client/src/environments/environment.ts` -> `apiUrl` | Only if you change the API URL | Client |
+| 9 | `Dashboard/appsettings.json` -> `ConnectionStrings` and `ImageStorage` | The same databases as the API. `ImageStorage:ProductsFolder` must point to the API's `wwwroot/images/products` folder (the default works when both projects stay side by side) and `ApiBaseUrl` to the API address | Admin Dashboard |
 
 Get the Stripe keys from the [Stripe Dashboard](https://dashboard.stripe.com/test/apikeys) (test mode): the **Secret key** (`sk_test_...`) and the **Publishable key** (`pk_test_...`).
 
@@ -431,7 +460,7 @@ cd "E-Commerce Web"
 dotnet run --launch-profile https
 ```
 
-On startup the app applies the EF Core migrations to both databases (they are created automatically) and seeds the data: 6 brands, 4 types, 18 products, 4 delivery methods, the `Admin` and `SuperAdmin` roles, and two demo users (development use only):
+On startup the app applies the EF Core migrations to both databases (they are created automatically) and seeds the data: 6 brands, 4 types, 54 products, 4 delivery methods, the `Admin` and `SuperAdmin` roles, and two demo users (development use only):
 
 | Email | Password | Role |
 |---|---|---|
@@ -467,11 +496,22 @@ npm start
 
 Open `http://localhost:4200`. The API allows CORS from `http://localhost:4200` and `https://localhost:4200`.
 
+### 6. Run the Admin Dashboard (optional)
+
+Open a new terminal. The API must have run at least once, so the databases and the demo users exist.
+
+```bash
+cd Dashboard
+dotnet run --launch-profile https
+```
+
+Open `https://localhost:5002` and sign in with a demo user: `anas@gmail.com` (Admin) or `adel@gmail.com` (SuperAdmin, which also unlocks the **Users** page).
+
 ## Try the full flow
 
 1. Open `http://localhost:4200/shop`, search, sort, and filter by brand or type.
-2. Add a few dishes to the basket. Guests can have a basket without logging in.
-3. Log in with a demo user (or register), then go to **Checkout**.
+2. Add a dish to the basket. If you are not logged in, you are sent to the login page and the dish is added after you log in with a demo user (or register).
+3. Add a few more dishes, then go to **Checkout**.
 4. Fill in the address, pick a delivery method, review the order, and pay with a Stripe test card:
 
    | Card number | Result |
@@ -495,6 +535,9 @@ Open `http://localhost:4200`. The API allows CORS from `http://localhost:4200` a
 | The Stripe card form fails or shows an error | The publishable key in `checkout-payment.component.ts` is missing, or belongs to a different Stripe account than the secret key |
 | Payment succeeds but the order stays `Pending` | `stripe listen` is not running, or `StripeSettings:WebhookSecret` is missing or outdated. Restart the API after setting it |
 | `stripe` is not recognized on Windows | Open a new terminal after installing the Stripe CLI (it needs a refreshed `PATH`) |
+| The Dashboard shows no data, or the shop does not show what the Dashboard created | `Dashboard/appsettings.json` and `E-Commerce Web/appsettings.json` must use the same `StoreConnection` and `IdentityStoreConnection` |
+| Product images uploaded in the Dashboard do not appear in the shop | `ImageStorage:ProductsFolder` must point to the API's `wwwroot/images/products` folder, and the API must be running to serve it |
+| A product changed in the Dashboard still shows the old data in the shop | Product responses are cached in Redis for 60 seconds. Wait a minute |
 | `npm start` fails with `ERR_OSSL_EVP_UNSUPPORTED` | Use Node 14, or set `NODE_OPTIONS=--openssl-legacy-provider` |
 | `dotnet build` does not recognize the `.slnx` file | Use the .NET 9 SDK, or build `E-Commerce Web/E-Commerce Web.csproj` directly |
 
@@ -504,6 +547,7 @@ Open `http://localhost:4200`. The API allows CORS from `http://localhost:4200` a
 - The demo users and the sample JWT placeholder in `appsettings.json` are for local development only.
 - The Stripe publishable key is public by design, but each person who clones the repository should use the key of their own Stripe account.
 - Product prices and the payment amount are always computed on the server from the database.
+- Every Dashboard page requires an `Admin` or `SuperAdmin` account (cookie authentication with anti-forgery tokens); the **Users** page is SuperAdmin only. Change the demo passwords outside local development.
 
 ## Author
 
