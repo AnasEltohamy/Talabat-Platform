@@ -23,14 +23,16 @@ namespace Presintation.Controllers
             var email = User.FindFirstValue(ClaimTypes.Email);
             return await _serviceManager.OrderService.CreateOrderAsync(orderDTO, email);
         }
-        [HttpGet]
         
+        
+        [HttpGet]
         public async Task<ActionResult<IEnumerable<OrderToReturnDTO>>> GetAllOrders()
         {
             var email = User.FindFirstValue(ClaimTypes.Email);
             var orders = await _serviceManager.OrderService.GetAllOrdersAsync(email!);
             return Ok(orders);
         }
+
 
         [HttpGet("{id:guid}")]
         public async Task<ActionResult<OrderToReturnDTO>> GetOrderById(Guid id) 

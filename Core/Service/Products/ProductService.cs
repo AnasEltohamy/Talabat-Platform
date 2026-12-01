@@ -6,11 +6,6 @@ using Service.Specifications;
 using ServiceAbstraction;
 using Shared;
 using Shared.DTOs.Product;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Service.Products
 {

@@ -3,17 +3,13 @@ using DomainLayer.Contracts.BasketContracts;
 using DomainLayer.Contracts.ProductContracts;
 using DomainLayer.Exceptions;
 using DomainLayer.Models.BasketModels;
+using DomainLayer.Models.OrderModel;
 using DomainLayer.Models.OrderModuls;
 using DomainLayer.Models.ProductModels;
 using Microsoft.Extensions.Configuration;
+using Service.Specifications;
 using ServiceAbstraction;
 using Shared.DTOs.Basket;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Service.Payment
 {
@@ -91,18 +87,18 @@ namespace Service.Payment
                 _configuration["StripeSettings:WebhookSecret"],
                 throwOnApiVersionMismatch: false);
 
-            DomainLayer.Models.OrderModuls.OrderStatus newStatus;
+            OrderStatus newStatus;
             if (stripeEvent.Type == "payment_intent.succeeded")
-                newStatus = DomainLayer.Models.OrderModuls.OrderStatus.PaymentReceived;
+                newStatus = OrderStatus.PaymentReceived;
             else if (stripeEvent.Type == "payment_intent.payment_failed")
-                newStatus = DomainLayer.Models.OrderModuls.OrderStatus.PaymentFailed;
+                newStatus = OrderStatus.PaymentFailed;
             else
                 return;
 
-            var intent = (Stripe.PaymentIntent)stripeEvent.Data.Object;
+            var intent = (Stripe.PaymentIntent) stripeEvent.Data.Object;
 
-            var repo = _unitOfWork.GetRepository<DomainLayer.Models.OrderModel.Order, Guid>();
-            var order = await repo.GetByIdAsync(new Service.Specifications.OrderByPaymentIntentSpecifications(intent.Id));
+            var repo = _unitOfWork.GetRepository<Order, Guid>();
+            var order = await repo.GetByIdAsync(new OrderByPaymentIntentSpecifications(intent.Id));
             if (order is null) return;
 
             order.OrderStatus = newStatus;

@@ -53,7 +53,7 @@ namespace Dashboard.Controllers
             ViewBag.TypeId = typeId;
             ViewBag.Page = query.PageIndex;
             ViewBag.Total = total;
-            ViewBag.TotalPages = (int)Math.Ceiling(total / 10.0);
+            ViewBag.TotalPages = (int) Math.Ceiling(total / 10.0);
 
             var model = _mapper.Map<IEnumerable<ProductViewModel>>(products);
             return View(model);
